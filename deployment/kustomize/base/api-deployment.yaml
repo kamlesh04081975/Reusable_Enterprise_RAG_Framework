@@ -1,0 +1,112 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rag-api
+  labels:
+    app: rag-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: rag-api
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app: rag-api
+    spec:
+      serviceAccountName: rag-api-sa
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: wait-for-opensearch
+          image: busybox:1.36
+          command: ["sh", "-c", "until wget -qO- http://opensearch:9200/_cluster/health; do echo waiting for opensearch; sleep 5; done"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: ["ALL"]}
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits: {cpu: 100m, memory: 64Mi}
+      containers:
+        - name: rag-api
+          image: gsaralcloud-rag-api:latest   # overridden per overlay
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: gsaral-settings
+            - secretRef:
+                name: gsaral-rag-secrets   # created out-of-band, never committed (see runbook)
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: config
+              mountPath: /app/config
+              readOnly: true
+            - name: client-drop
+              mountPath: /app/data/client_drop
+            - name: data-tmp
+              mountPath: /app/data
+            - name: tmp
+              mountPath: /tmp
+            - name: home-cache
+              mountPath: /home/appuser
+          resources:
+            requests:
+              cpu: 500m
+              memory: 3Gi
+            limits:
+              cpu: "2"
+              memory: 6Gi
+          startupProbe:
+            httpGet: {path: /api/v1/health, port: 8000}
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            httpGet: {path: /api/v1/health, port: 8000}
+            periodSeconds: 15
+            timeoutSeconds: 10
+            failureThreshold: 5
+          livenessProbe:
+            httpGet: {path: /api/v1/health, port: 8000}
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+      volumes:
+        - name: config
+          configMap:
+            name: gsaral-config
+        - name: client-drop
+          persistentVolumeClaim:
+            claimName: client-drop
+        - name: data-tmp
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
+        - name: home-cache
+          emptyDir: {}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels: {app: rag-api}
+                topologyKey: kubernetes.io/hostname

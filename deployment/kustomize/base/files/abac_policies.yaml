@@ -1,0 +1,63 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# ABAC policies — evaluated AFTER RBAC grants a permission. Deny-overrides.
+#
+# effect: deny     → deny when conditions match
+# effect: require  → deny when conditions do NOT match
+# actions          → glob patterns over permission names (query:*, ingest:upload, sub:*)
+# when.all / when.any → conditions; exempt_if → skip the policy when all of these hold
+#
+# Attribute paths:
+#   subject.user_code | subject.is_main_admin | subject.groups | subject.clearance
+#   subject.primary_subscription | subject.auth_method | subject.attributes.<key>
+#   resource.subscription | resource.classification | resource.department
+#   env.hour_ist | env.weekday (0=Mon) | env.ip
+# Operators: eq ne in not_in gt gte lt lte contains between not_between cidr not_cidr exists eq_attr
+# Add your own in code with src.iam.abac.register_operator(name, fn)
+# ─────────────────────────────────────────────────────────────────────────────
+
+document_rules:
+  # Chunks with classification above the user's clearance are never retrieved.
+  enforce_classification: true
+  # When true, a chunk tagged with a department is only visible to users of that department.
+  enforce_department: false
+  department_exempt_permissions: [sub:manage_users]
+
+policies:
+  - id: restricted-upload-needs-clearance
+    description: Uploading 'restricted' data requires restricted clearance
+    effect: deny
+    actions: [ingest:upload]
+    when:
+      all:
+        - {attr: resource.classification, op: gte, value: 3}
+        - {attr: subject.clearance, op: lt, value: 3}
+    exempt_if:
+      - {attr: subject.is_main_admin, op: eq, value: true}
+
+  - id: admin-actions-business-hours
+    description: Subscription admin changes are allowed 07:00–22:00 IST only (MainAdmin exempt)
+    enabled: false   # flip to true to enforce
+    effect: require
+    actions: ["sub:manage_*", "ingest:delete"]
+    when:
+      all:
+        - {attr: env.hour_ist, op: between, value: [7, 22]}
+    exempt_if:
+      - {attr: subject.is_main_admin, op: eq, value: true}
+
+  - id: admin-from-corporate-network
+    description: Admin APIs only from corporate / VPN ranges
+    enabled: false   # set your CIDRs, then enable
+    effect: require
+    actions: ["sub:*", "platform:*", "ingest:*"]
+    when:
+      any:
+        - {attr: env.ip, op: cidr, value: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "127.0.0.1/32"]}
+
+  - id: web-search-needs-feature
+    description: Internet tools only for subscriptions with the web_search feature
+    effect: deny
+    actions: [query:web]
+    when:
+      all:
+        - {attr: resource.feature_web_search, op: ne, value: true}

@@ -1,0 +1,83 @@
+# Zero trust networking: deny everything, then allow only the flows the platform needs.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# DNS for every pod
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-egress
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector: {}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}
+---
+# API: reachable on 8000 (from the ingress controller / port-forward / LB)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-ingress
+spec:
+  podSelector:
+    matchLabels: {app: rag-api}
+  policyTypes: ["Ingress"]
+  ingress:
+    - ports:
+        - {protocol: TCP, port: 8000}
+---
+# API egress: OpenSearch, Postgres, Redis, Keycloak in-namespace + HTTPS to LLM/embedding/IdP APIs
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: api-egress
+spec:
+  podSelector:
+    matchLabels: {app: rag-api}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: {app: opensearch}
+      ports: [{protocol: TCP, port: 9200}]
+    - to:
+        - podSelector:
+            matchLabels: {app: postgres}
+      ports: [{protocol: TCP, port: 5432}]
+    - to:
+        - podSelector:
+            matchLabels: {app: redis}
+      ports: [{protocol: TCP, port: 6379}]
+    # Managed services / SaaS (OpenAI, Jina, Bedrock, Langfuse, IdP, RDS, ElastiCache).
+    # Tighten to specific CIDRs or an egress gateway for regulated clients.
+    - ports:
+        - {protocol: TCP, port: 443}
+        - {protocol: TCP, port: 5432}
+        - {protocol: TCP, port: 6379}
+        - {protocol: TCP, port: 6380}
+---
+# OpenSearch accepts traffic ONLY from API pods; it needs no egress beyond DNS
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: opensearch-ingress
+spec:
+  podSelector:
+    matchLabels: {app: opensearch}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: rag-api}
+      ports: [{protocol: TCP, port: 9200}]

@@ -1,0 +1,32 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# FinOps price catalogue (USD per 1M tokens).
+# VERIFY against your provider's current price list before quoting clients — prices change.
+# Unknown models fall back to `default` and are flagged in /finops/recommendations.
+# ─────────────────────────────────────────────────────────────────────────────
+currency: USD
+
+llm:
+  gpt-4o:                 {input: 2.50, output: 10.00}
+  gpt-4o-mini:            {input: 0.15, output: 0.60}
+  gpt-4.1:                {input: 2.00, output: 8.00}
+  gpt-4.1-mini:           {input: 0.40, output: 1.60}
+  gpt-4.1-nano:           {input: 0.10, output: 0.40}
+  meta.llama3-1-70b-instruct-v1:0: {input: 0.72, output: 0.72}
+  meta.llama3-1-8b-instruct-v1:0:  {input: 0.22, output: 0.22}
+  default:                {input: 2.50, output: 10.00}   # conservative
+
+embeddings:
+  jina-embeddings-v3:     0.02
+  text-embedding-3-small: 0.02
+  text-embedding-3-large: 0.13
+  default:                0.05
+
+# Fixed per-request overhead (vector DB, compute) for unit economics; set 0 to ignore.
+per_request_overhead_usd: 0.0002
+
+# Cheaper substitutes the recommender may suggest
+downgrade_map:
+  gpt-4o: gpt-4o-mini
+  gpt-4.1: gpt-4.1-mini
+  gpt-4.1-mini: gpt-4.1-nano
+  meta.llama3-1-70b-instruct-v1:0: meta.llama3-1-8b-instruct-v1:0

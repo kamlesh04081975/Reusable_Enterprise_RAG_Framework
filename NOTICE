@@ -1,0 +1,20 @@
+GSaralCloud_RAG_Framework
+Copyright (c) 2026 GSaralCloud
+
+This project is a derivative work of:
+
+1. Agentic-RAG-project — https://github.com/sourangshupal/Agentic-RAG-project
+   MIT License, Copyright (c) 2025 Jam With AI. The original license is retained in LICENSE.
+
+Design patterns (not code from Enterprise-licensed directories) were adapted from:
+
+2. Onyx — https://github.com/onyx-dot-app/onyx
+   Only the MIT-licensed core (outside any "ee" directory) was consulted: prefixed document ACL
+   entries (user:/group:), the permission implication map, SHA-256 hashed API keys and the PKCE
+   S256 helper. These were re-implemented for this framework. No content from Onyx "ee" directories
+   (Onyx Enterprise License) is included.
+
+   Onyx MIT notice: Copyright (c) 2023-present DanswerAI, Inc. Permission is hereby granted, free of
+   charge, to any person obtaining a copy of this software ... (MIT Expat license).
+
+Third-party components keep their own licenses (see pyproject.toml).

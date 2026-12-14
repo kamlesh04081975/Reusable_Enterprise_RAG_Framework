@@ -1,0 +1,46 @@
+# AWS EKS (production, ap-south-1). Prerequisites are in docs/RUNBOOK_KUBERNETES.md:
+# ECR image, EBS + EFS CSI drivers, AWS Load Balancer Controller, ACM certificate,
+# RDS PostgreSQL, ElastiCache Redis, IRSA role for Bedrock / S3 drop bucket.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+  - ingress.yaml
+images:
+  - name: gsaralcloud-rag-api
+    newName: <ACCOUNT_ID>.dkr.ecr.ap-south-1.amazonaws.com/gsaralcloud/rag-api
+    newTag: "0.2.0"
+configMapGenerator:
+  - name: gsaral-settings
+    behavior: merge
+    literals:
+      - ENVIRONMENT=production
+      - SECURITY__HSTS_ENABLED=true
+      - SECURITY__CORS_ALLOWED_ORIGINS=https://rag.<client-domain>
+      - OIDC__REDIRECT_URI=https://rag.<client-domain>/api/v1/auth/sso/callback
+patches:
+  - target: {kind: ServiceAccount, name: rag-api-sa}
+    patch: |-
+      - op: add
+        path: /metadata/annotations
+        value:
+          eks.amazonaws.com/role-arn: arn:aws:iam::<ACCOUNT_ID>:role/gsaral-rag-api-irsa
+  # IRSA injects a projected web-identity token, which requires token automount on the pod.
+  - target: {kind: Deployment, name: rag-api}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/automountServiceAccountToken
+        value: true
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Always
+  - target: {kind: PersistentVolumeClaim, name: client-drop}
+    patch: |-
+      - op: add
+        path: /spec/storageClassName
+        value: efs-sc
+  - target: {kind: StatefulSet, name: opensearch}
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: gp3

@@ -1,0 +1,7 @@
+# Optional: in-cluster Postgres + Redis for clusters without managed data services
+# (Docker Desktop, kind, on-prem). Production on AWS should use RDS + ElastiCache instead.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+resources:
+  - postgres.yaml
+  - redis.yaml

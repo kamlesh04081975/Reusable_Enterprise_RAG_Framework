@@ -1,0 +1,40 @@
+# GSaralCloud RAG Framework — Kubernetes base (zero trust defaults)
+# Build:   kubectl kustomize deployment/kustomize/overlays/<docker-desktop|eks>
+# Apply:   kubectl apply -k deployment/kustomize/overlays/<docker-desktop|eks>
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: gsaral-rag
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: gsaralcloud-rag
+    includeSelectors: false
+resources:
+  - namespace.yaml
+  - serviceaccount.yaml
+  - api-deployment.yaml
+  - api-service.yaml
+  - api-hpa.yaml
+  - api-pdb.yaml
+  - drop-pvc.yaml
+  - opensearch.yaml
+  - networkpolicies.yaml
+# Framework configuration (IAM seed, ABAC policies, FinOps prices). Refresh copies with:
+#   make k8s-sync-config      (copies ./config/** into base/files/)
+configMapGenerator:
+  - name: gsaral-config
+    files:
+      - seed.yaml=files/seed.yaml
+      - abac_policies.yaml=files/abac_policies.yaml
+      - pricing.yaml=files/pricing.yaml
+  - name: gsaral-settings
+    literals:
+      - ENVIRONMENT=production
+      - DEBUG=false
+      - OPENSEARCH__HOST=http://opensearch:9200
+      - IAM__SEED_FILE=/app/config/seed.yaml
+      - IAM__ABAC_POLICY_FILE=/app/config/abac_policies.yaml
+      - FINOPS__PRICING_FILE=/app/config/pricing.yaml
+      - IAM__EXPOSE_DOCS=false
+      - INGESTION__DROP_ROOT=/app/data/client_drop
+      - SECURITY__TRUST_FORWARDED_FOR=true
+      - TELEGRAM__ENABLED=false

@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gsaral-rag
+  labels:
+    # Pod Security Admission "restricted": non-root, no privilege escalation, all capabilities dropped,
+    # RuntimeDefault seccomp, no host namespaces/paths. Every workload in this repo complies.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted

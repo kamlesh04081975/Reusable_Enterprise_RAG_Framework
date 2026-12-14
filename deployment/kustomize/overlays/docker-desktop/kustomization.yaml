@@ -1,0 +1,74 @@
+# Docker Desktop Kubernetes (single node). Build the image locally first:
+#   docker build -t gsaralcloud-rag-api:local .
+# Note: Docker Desktop's default CNI does not enforce NetworkPolicies; they are applied but inert here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+components:
+  - ../../components/in-cluster-data
+images:
+  - name: gsaralcloud-rag-api
+    newName: gsaralcloud-rag-api
+    newTag: local
+configMapGenerator:
+  - name: gsaral-settings
+    behavior: merge
+    literals:
+      - ENVIRONMENT=staging
+      - SECURITY__CORS_ALLOWED_ORIGINS=http://localhost:30080
+      - SECURITY__TRUST_FORWARDED_FOR=false
+      - IAM__EXPOSE_DOCS=true
+patches:
+  - target: {kind: Deployment, name: rag-api}
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {cpu: 250m, memory: 1Gi}, limits: {cpu: "2", memory: 4Gi}}
+  - target: {kind: HorizontalPodAutoscaler, name: rag-api}
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 1
+      - op: replace
+        path: /spec/maxReplicas
+        value: 2
+  - target: {kind: PodDisruptionBudget, name: rag-api}
+    patch: |-
+      - op: replace
+        path: /spec/minAvailable
+        value: 0
+  - target: {kind: PersistentVolumeClaim, name: client-drop}
+    patch: |-
+      - op: replace
+        path: /spec/accessModes
+        value: ["ReadWriteOnce"]
+      - op: replace
+        path: /spec/resources/requests/storage
+        value: 2Gi
+  - target: {kind: StatefulSet, name: opensearch}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/1/value
+        value: "-Xms512m -Xmx512m"
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value: {requests: {cpu: 250m, memory: 1Gi}, limits: {cpu: "2", memory: 2Gi}}
+      - op: replace
+        path: /spec/volumeClaimTemplates/0/spec/resources/requests/storage
+        value: 5Gi
+  # Docker Desktop publishes NodePorts on localhost → http://localhost:30080
+  - target: {kind: Service, name: rag-api}
+    patch: |-
+      - op: replace
+        path: /spec/type
+        value: NodePort
+      - op: add
+        path: /spec/ports/0/nodePort
+        value: 30080

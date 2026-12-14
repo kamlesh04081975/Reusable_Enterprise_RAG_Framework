@@ -1,0 +1,86 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: opensearch
+  labels: {app: opensearch}
+spec:
+  selector: {app: opensearch}
+  ports:
+    - {name: http, port: 9200, targetPort: 9200}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: opensearch-headless
+  labels: {app: opensearch}
+spec:
+  clusterIP: None
+  selector: {app: opensearch}
+  ports:
+    - {name: transport, port: 9300, targetPort: 9300}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: opensearch
+  labels: {app: opensearch}
+spec:
+  serviceName: opensearch-headless
+  replicas: 1
+  selector:
+    matchLabels: {app: opensearch}
+  template:
+    metadata:
+      labels: {app: opensearch}
+    spec:
+      automountServiceAccountToken: false
+      # No privileged sysctl init container: mmap is disabled below, so vm.max_map_count tuning is not
+      # needed and the namespace can enforce the Pod Security "restricted" profile.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: opensearch
+          image: opensearchproject/opensearch:2.19.5
+          ports:
+            - {name: http, containerPort: 9200}
+            - {name: transport, containerPort: 9300}
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            capabilities: {drop: ["ALL"]}
+          env:
+            - {name: discovery.type, value: single-node}
+            - {name: OPENSEARCH_JAVA_OPTS, value: "-Xms1g -Xmx1g"}
+            # Plain HTTP inside the cluster; NetworkPolicy restricts callers to the API pods only.
+            # For regulated clients enable the security plugin (TLS + internal users) or use Amazon OpenSearch Service.
+            - {name: DISABLE_SECURITY_PLUGIN, value: "true"}
+            # Use NIO file store instead of mmap → no vm.max_map_count requirement on the node.
+            - {name: node.store.allow_mmap, value: "false"}
+          resources:
+            requests: {memory: 2Gi, cpu: 500m}
+            limits: {memory: 3Gi, cpu: "2"}
+          volumeMounts:
+            - {name: opensearch-data, mountPath: /usr/share/opensearch/data}
+          readinessProbe:
+            httpGet: {path: "/_cluster/health?wait_for_status=yellow&timeout=30s", port: 9200}
+            initialDelaySeconds: 40
+            periodSeconds: 15
+            timeoutSeconds: 30
+          livenessProbe:
+            httpGet: {path: /_cluster/health, port: 9200}
+            initialDelaySeconds: 90
+            periodSeconds: 30
+            timeoutSeconds: 10
+  volumeClaimTemplates:
+    - metadata:
+        name: opensearch-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 20Gi

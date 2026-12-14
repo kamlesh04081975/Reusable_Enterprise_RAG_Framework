@@ -1,0 +1,11 @@
+# Pre-defined drop location: <subscription>/<files>. ReadWriteMany so every API replica sees the same
+# files (EFS on EKS; hostpath on Docker Desktop). For S3 drops set INGESTION__S3_BUCKET instead.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: client-drop
+spec:
+  accessModes: ["ReadWriteMany"]
+  resources:
+    requests:
+      storage: 10Gi

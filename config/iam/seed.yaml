@@ -1,0 +1,101 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# GSaralCloud RAG Framework — IAM seed (dummy organisation)
+#
+# Loaded once at startup when IAM__SEED_ON_STARTUP=true. Idempotent: existing rows are
+# never overwritten, so edits made in the Admin UI survive restarts.
+#
+# Turning a dummy user into a real one (no code change):
+#   Admin UI → Users → G002 → set email = real.person@client.com, Auth provider = SSO (oidc)
+#   The person's first SSO login links by verified email; IdP groups then drive membership.
+#
+# Per-client copy: edit this file (tiers, budgets, users) before first start.
+# ─────────────────────────────────────────────────────────────────────────────
+
+subscriptions:
+  - code: GOLD
+    name: Golden
+    description: Premium tier — full data, best models, agentic + web tools
+    rank: 30
+    inherits_lower_tiers: true        # Golden users also see Silver + Bronze data
+    monthly_budget_usd: 500
+    monthly_token_quota: 20000000
+    per_user_monthly_budget_usd: 100
+    default_model: gpt-4o
+    allowed_models: [gpt-4o, gpt-4o-mini]
+    max_top_k: 10
+    rate_limit_per_minute: 120
+    max_classification: 3             # up to "restricted"
+    features: {agentic: true, web_search: true, hitl: true}
+
+  - code: SILVER
+    name: Silver
+    description: Standard tier
+    rank: 20
+    inherits_lower_tiers: true
+    monthly_budget_usd: 200
+    monthly_token_quota: 8000000
+    per_user_monthly_budget_usd: 40
+    default_model: gpt-4o-mini
+    allowed_models: [gpt-4o-mini]
+    max_top_k: 8
+    rate_limit_per_minute: 60
+    max_classification: 2             # up to "confidential"
+    features: {agentic: true, web_search: false, hitl: true}
+
+  - code: BRONZE
+    name: Bronze
+    description: Entry tier — cost-optimised
+    rank: 10
+    inherits_lower_tiers: true
+    monthly_budget_usd: 50
+    monthly_token_quota: 2000000
+    per_user_monthly_budget_usd: 10
+    default_model: gpt-4o-mini
+    allowed_models: [gpt-4o-mini]
+    max_top_k: 5
+    rate_limit_per_minute: 20
+    max_classification: 1             # up to "internal"
+    features: {agentic: false, web_search: false, hitl: false}
+
+roles:
+  - name: MainAdminRole
+    description: Platform super-administrator
+    permissions: [platform:admin]
+  - name: goldenRole
+    permissions: [query:agentic, query:ask, query:search, query:web, feedback:write]
+  - name: goldenAdminRole
+    permissions: [ingest:upload, ingest:delete, sub:manage_users, sub:manage_groups, sub:view_finops, sub:view_audit, hitl:approve, query:choose_model]
+  - name: silverRole
+    permissions: [query:agentic, query:ask, query:search, feedback:write]
+  - name: silverAdminRole
+    permissions: [ingest:upload, ingest:delete, sub:manage_users, sub:manage_groups, sub:view_finops, sub:view_audit, hitl:approve]
+  - name: bronzeRole
+    permissions: [query:ask, query:search, feedback:write]
+  - name: bronzeAdminRole
+    permissions: [ingest:upload, ingest:delete, sub:manage_users, sub:manage_groups, sub:view_finops, sub:view_audit]
+
+groups:
+  - name: MainAdmin
+    description: Platform administrators (manage all subscriptions and their admin groups)
+    is_admin_group: true
+    roles: [MainAdminRole]
+    external_group_name: MainAdmin
+  - {name: GoldenAdmin, subscription: GOLD,   parent: MainAdmin, is_admin_group: true, roles: [goldenRole, goldenAdminRole], external_group_name: GoldenAdmin}
+  - {name: GoldenUser,  subscription: GOLD,   roles: [goldenRole], external_group_name: GoldenUser}
+  - {name: SilverAdmin, subscription: SILVER, parent: MainAdmin, is_admin_group: true, roles: [silverRole, silverAdminRole], external_group_name: SilverAdmin}
+  - {name: SilverUser,  subscription: SILVER, roles: [silverRole], external_group_name: SilverUser}
+  - {name: BronzeAdmin, subscription: BRONZE, parent: MainAdmin, is_admin_group: true, roles: [bronzeRole, bronzeAdminRole], external_group_name: BronzeAdmin}
+  - {name: BronzeUser,  subscription: BRONZE, roles: [bronzeRole], external_group_name: BronzeUser}
+
+# attributes feed ABAC: department, clearance (public|internal|confidential|restricted), region
+users:
+  - {code: M001, name: Main Administrator, main_admin: true, groups: [MainAdmin], attributes: {region: IN}}
+  - {code: G001, name: Golden Admin 1,  groups: [GoldenAdmin], attributes: {department: Operations, clearance: restricted, region: IN}}
+  - {code: G002, name: Golden User 2,   groups: [GoldenUser],  attributes: {department: Wealth, clearance: confidential, region: IN}}
+  - {code: G003, name: Golden User 3,   groups: [GoldenUser],  attributes: {department: Risk, clearance: internal, region: IN}}
+  - {code: S001, name: Silver Admin 1,  groups: [SilverAdmin], attributes: {department: Operations, clearance: confidential, region: IN}}
+  - {code: S002, name: Silver User 2,   groups: [SilverUser],  attributes: {department: Retail, clearance: internal, region: IN}}
+  - {code: S003, name: Silver User 3,   groups: [SilverUser],  attributes: {department: Lending, clearance: internal, region: IN}}
+  - {code: B001, name: Bronze Admin 1,  groups: [BronzeAdmin], attributes: {department: Operations, clearance: internal, region: IN}}
+  - {code: B002, name: Bronze User 2,   groups: [BronzeUser],  attributes: {department: Retail, clearance: internal, region: IN}}
+  - {code: B003, name: Bronze User 3,   groups: [BronzeUser],  attributes: {department: Support, clearance: public, region: IN}}

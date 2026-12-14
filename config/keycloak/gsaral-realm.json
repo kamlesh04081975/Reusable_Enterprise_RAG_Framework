@@ -1,0 +1,83 @@
+{
+  "realm": "gsaral",
+  "enabled": true,
+  "displayName": "GSaralCloud RAG (local SSO)",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "bruteForceProtected": true,
+  "accessTokenLifespan": 300,
+  "groups": [
+    {"name": "MainAdmin"},
+    {"name": "GoldenAdmin"}, {"name": "GoldenUser"},
+    {"name": "SilverAdmin"}, {"name": "SilverUser"},
+    {"name": "BronzeAdmin"}, {"name": "BronzeUser"}
+  ],
+  "clients": [
+    {
+      "clientId": "gsaral-rag",
+      "name": "GSaralCloud RAG API",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "local-dev-oidc-secret-change-me",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:8000/api/v1/auth/sso/callback"],
+      "webOrigins": ["http://localhost:8000"],
+      "attributes": {"pkce.code.challenge.method": "S256", "post.logout.redirect.uris": "http://localhost:8000/admin/"},
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "true"
+          }
+        },
+        {
+          "name": "audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {"included.client.audience": "gsaral-rag", "access.token.claim": "true", "id.token.claim": "false"}
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "gold.admin",
+      "email": "gold.admin@gsaralfinance.example",
+      "emailVerified": true, "enabled": true, "firstName": "Gold", "lastName": "Admin",
+      "groups": ["/GoldenAdmin"],
+      "credentials": [{"type": "password", "value": "Local-SSO-Demo-1!", "temporary": true}]
+    },
+    {
+      "username": "gold.user",
+      "email": "gold.user@gsaralfinance.example",
+      "emailVerified": true, "enabled": true, "firstName": "Gold", "lastName": "User",
+      "groups": ["/GoldenUser"],
+      "credentials": [{"type": "password", "value": "Local-SSO-Demo-1!", "temporary": true}]
+    },
+    {
+      "username": "silver.user",
+      "email": "silver.user@gsaralfinance.example",
+      "emailVerified": true, "enabled": true, "firstName": "Silver", "lastName": "User",
+      "groups": ["/SilverUser"],
+      "credentials": [{"type": "password", "value": "Local-SSO-Demo-1!", "temporary": true}]
+    },
+    {
+      "username": "bronze.user",
+      "email": "bronze.user@gsaralfinance.example",
+      "emailVerified": true, "enabled": true, "firstName": "Bronze", "lastName": "User",
+      "groups": ["/BronzeUser"],
+      "credentials": [{"type": "password", "value": "Local-SSO-Demo-1!", "temporary": true}]
+    }
+  ]
+}
