@@ -7,6 +7,7 @@ GSaralCloud Reusable Enterprise Agentic RAG Platform provides a shared foundatio
 The goal is to make RAG application development repeatable. The platform supplies reusable capabilities. A solution built on top of it supplies the domain-specific documents, terminology, workflows, policies, prompts, and user experience required by a particular organization.
 
 > **Project maturity:** This repository is a feature-rich reference implementation and an extensible engineering foundation. It is not represented as a certified or production-hardened commercial product. Review the security, deployment, testing, and operational limitations in this document before using sensitive or regulated data.
+
 Admin Module
 
 <img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/81941fe7-3c59-4938-8c19-d1dd69045738" />
