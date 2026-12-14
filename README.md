@@ -7,6 +7,22 @@ GSaralCloud Reusable Enterprise Agentic RAG Platform provides a shared foundatio
 The goal is to make RAG application development repeatable. The platform supplies reusable capabilities. A solution built on top of it supplies the domain-specific documents, terminology, workflows, policies, prompts, and user experience required by a particular organization.
 
 > **Project maturity:** This repository is a feature-rich reference implementation and an extensible engineering foundation. It is not represented as a certified or production-hardened commercial product. Review the security, deployment, testing, and operational limitations in this document before using sensitive or regulated data.
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/81941fe7-3c59-4938-8c19-d1dd69045738" />
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/c411d365-557a-4f33-a577-2361900beb79" />
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/f5cbcc10-c6fc-4cd9-9cf3-e9c52cd4263f" />
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/60978fef-205e-470e-9bb7-a9eabb56c53a" />
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/cca5d183-ba49-4e4a-bc60-df0caf3d3b63" />
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/6db91658-5ea5-4b12-a9be-a6d8d9ace1ee" />
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/8f2d82ed-90e3-4926-b945-bf5c950cc343" />
+<img width="1366" height="768" alt="image" src="https://github.com/user-attachments/assets/55d204ba-ed3d-4f91-ba36-ac5f191d0709" />
+
+
+
+
+
+
+
+
 
 ## Why this platform exists
 
